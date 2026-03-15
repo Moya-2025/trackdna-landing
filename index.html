@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackDNA — Identify Every Track. Know Every Key. Plan Every Set.</title>
+    <meta name="description" content="TrackDNA identifies tracks from DJ mixes and playlists, detects BPM & key, shows Camelot codes for harmonic mixing, and helps you plan perfect DJ sets. Built for the South African music scene.">
+    <meta property="og:title" content="TrackDNA — DJ Playlist & Mix Track Identifier">
+    <meta property="og:description" content="Identify every track. Know every key. Plan every set. The ultimate web app for DJs.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --navy: #0A1628;
+            --navy-light: #111827;
+            --amber: #F5A623;
+            --amber-glow: #F5A62340;
+            --cyan: #00D4FF;
+            --cyan-glow: #00D4FF30;
+            --white: #FFFFFF;
+            --gray-100: #F3F4F6;
+            --gray-300: #D1D5DB;
+            --gray-400: #9CA3AF;
+            --gray-500: #6B7280;
+            --gray-700: #374151;
+            --green: #10B981;
+            --red: #EF4444;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--navy);
+            color: var(--white);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Animated background */
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image:
+                linear-gradient(rgba(245, 166, 35, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(245, 166, 35, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .bg-glow {
+            position: fixed;
+            width: 600px; height: 600px;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.15;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .bg-glow-1 { top: -200px; right: -100px; background: var(--amber); }
+        .bg-glow-2 { bottom: -200px; left: -100px; background: var(--cyan); }
+
+        /* Navigation */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0;
+            z-index: 100;
+            padding: 1rem 2rem;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(10, 22, 40, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(245, 166, 35, 0.1);
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 0.5rem;
+            font-weight: 800; font-size: 1.4rem;
+            letter-spacing: -0.02em;
+        }
+        .nav-logo .dna { color: var(--amber); }
+        .nav-links { display: flex; gap: 2rem; align-items: center; }
+        .nav-links a {
+            color: var(--gray-400);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+        .nav-links a:hover { color: var(--white); }
+        .nav-cta {
+            background: var(--amber) !important;
+            color: var(--navy) !important;
+            padding: 0.5rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 600 !important;
+            font-size: 0.85rem !important;
+            transition: transform 0.2s, box-shadow 0.2s !important;
+        }
+        .nav-cta:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px var(--amber-glow);
+        }
+
+        /* Hero */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 6rem 2rem 4rem;
+            z-index: 1;
+        }
+        .badge {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(245, 166, 35, 0.1);
+            border: 1px solid rgba(245, 166, 35, 0.25);
+            border-radius: 100px;
+            padding: 0.4rem 1rem;
+            font-size: 0.8rem;
+            color: var(--amber);
+            font-weight: 500;
+            margin-bottom: 2rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .badge .dot {
+            width: 6px; height: 6px;
+            background: var(--amber);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        h1 {
+            font-size: clamp(2.8rem, 7vw, 5.5rem);
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            margin-bottom: 1.5rem;
+            max-width: 800px;
+        }
+        h1 .highlight {
+            background: linear-gradient(135deg, var(--amber), #FFD700, var(--amber));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-sub {
+            font-size: clamp(1rem, 2.5vw, 1.25rem);
+            color: var(--gray-400);
+            max-width: 560px;
+            margin-bottom: 2.5rem;
+            font-weight: 300;
+            line-height: 1.7;
+        }
+        .hero-buttons {
+            display: flex; gap: 1rem;
+            flex-wrap: wrap; justify-content: center;
+        }
+        .btn {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.85rem 2rem;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--amber), #E8951A);
+            color: var(--navy);
+            box-shadow: 0 4px 30px var(--amber-glow);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 40px rgba(245, 166, 35, 0.4);
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--white);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Waveform animation */
+        .waveform {
+            display: flex; align-items: end; gap: 3px;
+            height: 40px;
+            margin-top: 3rem;
+            opacity: 0.4;
+        }
+        .waveform .bar {
+            width: 3px;
+            background: var(--amber);
+            border-radius: 2px;
+            animation: wave 1.2s ease-in-out infinite;
+        }
+        @keyframes wave {
+            0%, 100% { height: 8px; }
+            50% { height: 35px; }
+        }
+
+        /* Sections */
+        section {
+            position: relative;
+            z-index: 1;
+            padding: 6rem 2rem;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--amber);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+        h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+            line-height: 1.15;
+        }
+        .section-desc {
+            color: var(--gray-400);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin-bottom: 3rem;
+            font-weight: 300;
+        }
+
+        /* Feature Cards */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .feature-card {
+            background: rgba(17, 24, 39, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: all 0.3s;
+        }
+        .feature-card:hover {
+            border-color: rgba(245, 166, 35, 0.2);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+        .feature-icon {
+            width: 48px; height: 48px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(245, 166, 35, 0.1);
+            border-radius: 12px;
+            font-size: 1.4rem;
+            margin-bottom: 1.25rem;
+        }
+        .feature-card h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .feature-card p {
+            color: var(--gray-400);
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+
+        /* How It Works */
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 2rem;
+            counter-reset: step;
+        }
+        .step {
+            position: relative;
+            padding: 2rem 1.5rem;
+            background: rgba(17, 24, 39, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            counter-increment: step;
+        }
+        .step::before {
+            content: counter(step, decimal-leading-zero);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3rem;
+            font-weight: 800;
+            color: rgba(245, 166, 35, 0.15);
+            position: absolute;
+            top: 1rem; right: 1.25rem;
+            line-height: 1;
+        }
+        .step h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .step p {
+            color: var(--gray-400);
+            font-size: 0.88rem;
+            line-height: 1.5;
+        }
+
+        /* Camelot Wheel section */
+        .camelot-section {
+            text-align: center;
+        }
+        .camelot-visual {
+            display: flex;
+            justify-content: center;
+            margin: 3rem 0;
+        }
+        .camelot-ring {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            max-width: 500px;
+            width: 100%;
+        }
+        .camelot-key {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.6rem;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            cursor: default;
+        }
+        .camelot-key.minor {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            color: var(--cyan);
+        }
+        .camelot-key.major {
+            background: rgba(245, 166, 35, 0.1);
+            border: 1px solid rgba(245, 166, 35, 0.2);
+            color: var(--amber);
+        }
+        .camelot-key span {
+            font-size: 0.65rem;
+            opacity: 0.6;
+            margin-top: 2px;
+            font-weight: 400;
+        }
+
+        /* Pricing */
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .price-card {
+            background: rgba(17, 24, 39, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 2.5rem 2rem;
+            position: relative;
+        }
+        .price-card.featured {
+            border-color: var(--amber);
+            box-shadow: 0 0 60px var(--amber-glow);
+        }
+        .price-card .plan-name {
+            font-size: 0.85rem;
+            color: var(--gray-400);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+        }
+        .price-card .price {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+        .price-card .price-note {
+            color: var(--gray-500);
+            font-size: 0.85rem;
+            margin-bottom: 1.5rem;
+        }
+        .price-card ul {
+            list-style: none;
+            margin-bottom: 2rem;
+        }
+        .price-card li {
+            padding: 0.4rem 0;
+            font-size: 0.9rem;
+            color: var(--gray-300);
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .price-card li::before {
+            content: '✓';
+            color: var(--green);
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .popular-badge {
+            position: absolute;
+            top: -12px; right: 20px;
+            background: var(--amber);
+            color: var(--navy);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.3rem 0.8rem;
+            border-radius: 100px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* CTA */
+        .cta-section {
+            text-align: center;
+            padding: 6rem 2rem;
+        }
+        .cta-box {
+            background: linear-gradient(135deg, rgba(245, 166, 35, 0.08), rgba(0, 212, 255, 0.05));
+            border: 1px solid rgba(245, 166, 35, 0.15);
+            border-radius: 24px;
+            padding: 4rem 2rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* Email signup */
+        .email-form {
+            display: flex;
+            gap: 0.75rem;
+            max-width: 460px;
+            margin: 2rem auto 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .email-form input {
+            flex: 1;
+            min-width: 240px;
+            padding: 0.85rem 1.25rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(17, 24, 39, 0.8);
+            color: var(--white);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .email-form input::placeholder { color: var(--gray-500); }
+        .email-form input:focus { border-color: var(--amber); }
+
+        /* Footer */
+        footer {
+            position: relative;
+            z-index: 1;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 3rem 2rem;
+        }
+        .footer-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .footer-left {
+            color: var(--gray-500);
+            font-size: 0.85rem;
+        }
+        .footer-links {
+            display: flex; gap: 1.5rem;
+        }
+        .footer-links a {
+            color: var(--gray-500);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: color 0.3s;
+        }
+        .footer-links a:hover { color: var(--amber); }
+        .attribution {
+            text-align: center;
+            color: var(--gray-500);
+            font-size: 0.75rem;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+        }
+        .attribution a { color: var(--amber); text-decoration: none; }
+        .attribution a:hover { text-decoration: underline; }
+
+        /* Animations */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Mobile */
+        @media (max-width: 768px) {
+            nav { padding: 0.8rem 1rem; }
+            .nav-links { display: none; }
+            .hero { padding: 5rem 1.5rem 3rem; }
+            section { padding: 4rem 1.5rem; }
+            .features-grid { grid-template-columns: 1fr; }
+            .steps { grid-template-columns: 1fr 1fr; }
+            .pricing-grid { grid-template-columns: 1fr; max-width: 360px; }
+            .camelot-ring { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 480px) {
+            .steps { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- Nav -->
+    <nav>
+        <div class="nav-logo">
+            <span>Track</span><span class="dna">DNA</span>
+        </div>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#waitlist" class="nav-cta">Join Waitlist</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="badge"><span class="dot"></span> Coming Soon — Built for South African DJs</div>
+        <h1>Identify Every Track.<br><span class="highlight">Know Every Key.</span><br>Plan Every Set.</h1>
+        <p class="hero-sub">
+            Upload a DJ mix or playlist — TrackDNA identifies every track, detects BPM &amp; key, 
+            shows Camelot codes for harmonic mixing, and helps you plan the perfect set.
+        </p>
+        <div class="hero-buttons">
+            <a href="#waitlist" class="btn btn-primary">🎧 Join the Waitlist</a>
+            <a href="#features" class="btn btn-secondary">See Features ↓</a>
+        </div>
+        <div class="waveform">
+            <div class="bar" style="animation-delay: 0s; height: 12px;"></div>
+            <div class="bar" style="animation-delay: 0.1s; height: 20px;"></div>
+            <div class="bar" style="animation-delay: 0.2s; height: 30px;"></div>
+            <div class="bar" style="animation-delay: 0.3s; height: 18px;"></div>
+            <div class="bar" style="animation-delay: 0.4s; height: 35px;"></div>
+            <div class="bar" style="animation-delay: 0.15s; height: 25px;"></div>
+            <div class="bar" style="animation-delay: 0.25s; height: 14px;"></div>
+            <div class="bar" style="animation-delay: 0.35s; height: 28px;"></div>
+            <div class="bar" style="animation-delay: 0.05s; height: 22px;"></div>
+            <div class="bar" style="animation-delay: 0.45s; height: 16px;"></div>
+            <div class="bar" style="animation-delay: 0.2s; height: 32px;"></div>
+            <div class="bar" style="animation-delay: 0.3s; height: 10px;"></div>
+            <div class="bar" style="animation-delay: 0.1s; height: 26px;"></div>
+            <div class="bar" style="animation-delay: 0.4s; height: 20px;"></div>
+            <div class="bar" style="animation-delay: 0.25s; height: 34px;"></div>
+            <div class="bar" style="animation-delay: 0.15s; height: 15px;"></div>
+            <div class="bar" style="animation-delay: 0.35s; height: 28px;"></div>
+            <div class="bar" style="animation-delay: 0.05s; height: 18px;"></div>
+            <div class="bar" style="animation-delay: 0.45s; height: 24px;"></div>
+            <div class="bar" style="animation-delay: 0.2s; height: 30px;"></div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+        <div class="container fade-in">
+            <div class="section-label">Features</div>
+            <h2>Everything a DJ needs.<br>In one web app.</h2>
+            <p class="section-desc">No installs. No expensive software. Just upload your mix and let TrackDNA do the rest.</p>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🔍</div>
+                    <h3>Mix &amp; Playlist Scanner</h3>
+                    <p>Upload a DJ mix, paste a YouTube/SoundCloud URL, or record live audio. TrackDNA identifies every track with timestamps, artist, and title.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎹</div>
+                    <h3>BPM &amp; Key Detection</h3>
+                    <p>Get accurate BPM and musical key for every identified track. Uses a hybrid approach: database lookups + client-side audio analysis for maximum coverage.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎡</div>
+                    <h3>Camelot Wheel &amp; Harmonic Mixing</h3>
+                    <p>Every track gets a Camelot code. See which tracks mix harmonically, spot clashing transitions, and get a harmonic compatibility score for your entire set.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h3>Energy &amp; Mood Mapping</h3>
+                    <p>Visualize the energy arc of your mix. See peaks and valleys, danceability scores, and plan sets that take the dance floor on a journey.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📋</div>
+                    <h3>Smart Set Planner</h3>
+                    <p>Drag-and-drop set builder with auto-optimization. Lock certain tracks, and let TrackDNA arrange the rest for the smoothest harmonic and energy flow.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🇿🇦</div>
+                    <h3>South African Music Focus</h3>
+                    <p>Built for the SA scene. Amapiano sub-genre detection (Piano, Vocal, Tech, Private School), Gqom, Afro House, Bacardi — genres other apps miss.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📤</div>
+                    <h3>Export Everywhere</h3>
+                    <p>Export tracklists as PDF, branded images for social media, CSV, M3U, and playlist files for Virtual DJ, Rekordbox, and Serato.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔗</div>
+                    <h3>Streaming &amp; Purchase Links</h3>
+                    <p>Every identified track links directly to Spotify, Apple Music, YouTube, Beatport, and Traxsource. Find, stream, or buy in one click.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">👥</div>
+                    <h3>DJ Community</h3>
+                    <p>Share tracklists publicly. Follow other DJs. Submit unidentified tracks for the community to help. Build your DJ profile and set history.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works">
+        <div class="container fade-in">
+            <div class="section-label">How It Works</div>
+            <h2>Three steps to your<br>complete tracklist.</h2>
+            <p class="section-desc">From raw audio to a fully enriched, exportable tracklist in seconds.</p>
+
+            <div class="steps">
+                <div class="step">
+                    <h3>Upload or Paste</h3>
+                    <p>Drop your mix (MP3, WAV, FLAC), paste a YouTube/SoundCloud link, or record live from your mic.</p>
+                </div>
+                <div class="step">
+                    <h3>Auto-Identify</h3>
+                    <p>TrackDNA scans the audio, identifies every track with timestamps, and enriches each with BPM, key, and Camelot code.</p>
+                </div>
+                <div class="step">
+                    <h3>Analyze &amp; Plan</h3>
+                    <p>See harmonic compatibility, energy flow, and transition quality. Use the set planner to optimize track order.</p>
+                </div>
+                <div class="step">
+                    <h3>Export &amp; Share</h3>
+                    <p>Download as PDF, branded image, or playlist file. Share your tracklist with a unique link or post to social media.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Camelot Preview -->
+    <section class="camelot-section">
+        <div class="container fade-in">
+            <div class="section-label">Harmonic Intelligence</div>
+            <h2>Built-in Camelot Wheel</h2>
+            <p class="section-desc" style="margin: 0 auto 2rem;">Every track gets mapped to the Camelot system. See compatible keys instantly — no music theory needed.</p>
+
+            <div class="camelot-visual">
+                <div class="camelot-ring">
+                    <div class="camelot-key minor">1A<span>Abm</span></div>
+                    <div class="camelot-key major">1B<span>B</span></div>
+                    <div class="camelot-key minor">2A<span>Ebm</span></div>
+                    <div class="camelot-key major">2B<span>F#</span></div>
+                    <div class="camelot-key minor">3A<span>Bbm</span></div>
+                    <div class="camelot-key major">3B<span>Db</span></div>
+                    <div class="camelot-key minor">4A<span>Fm</span></div>
+                    <div class="camelot-key major">4B<span>Ab</span></div>
+                    <div class="camelot-key minor">5A<span>Cm</span></div>
+                    <div class="camelot-key major">5B<span>Eb</span></div>
+                    <div class="camelot-key minor">6A<span>Gm</span></div>
+                    <div class="camelot-key major">6B<span>Bb</span></div>
+                    <div class="camelot-key minor">7A<span>Dm</span></div>
+                    <div class="camelot-key major">7B<span>F</span></div>
+                    <div class="camelot-key minor">8A<span>Am</span></div>
+                    <div class="camelot-key major">8B<span>C</span></div>
+                    <div class="camelot-key minor">9A<span>Em</span></div>
+                    <div class="camelot-key major">9B<span>G</span></div>
+                    <div class="camelot-key minor">10A<span>Bm</span></div>
+                    <div class="camelot-key major">10B<span>D</span></div>
+                    <div class="camelot-key minor">11A<span>F#m</span></div>
+                    <div class="camelot-key major">11B<span>A</span></div>
+                    <div class="camelot-key minor">12A<span>C#m</span></div>
+                    <div class="camelot-key major">12B<span>E</span></div>
+                </div>
+            </div>
+            <p style="color: var(--gray-500); font-size: 0.85rem;">
+                <span style="color: var(--cyan);">● Minor keys (A ring)</span> &nbsp;&middot;&nbsp; 
+                <span style="color: var(--amber);">● Major keys (B ring)</span> &nbsp;&middot;&nbsp; 
+                Adjacent numbers = smooth transitions
+            </p>
+        </div>
+    </section>
+
+    <!-- Pricing -->
+    <section id="pricing">
+        <div class="container fade-in">
+            <div class="section-label">Pricing</div>
+            <h2>Start free. Upgrade<br>when you're ready.</h2>
+            <p class="section-desc">No credit card required. Scale as you grow.</p>
+
+            <div class="pricing-grid">
+                <div class="price-card">
+                    <div class="plan-name">Free</div>
+                    <div class="price">R0</div>
+                    <div class="price-note">Forever free</div>
+                    <ul>
+                        <li>3 mix scans per day</li>
+                        <li>Track identification</li>
+                        <li>BPM &amp; key detection</li>
+                        <li>Camelot codes</li>
+                        <li>Copy tracklist as text</li>
+                    </ul>
+                    <a href="#waitlist" class="btn btn-secondary" style="width: 100%; justify-content: center;">Get Started</a>
+                </div>
+                <div class="price-card featured">
+                    <div class="popular-badge">Most Popular</div>
+                    <div class="plan-name">Pro</div>
+                    <div class="price">R49<span style="font-size: 1rem; font-weight: 400; color: var(--gray-400);">/mo</span></div>
+                    <div class="price-note">~$4.99/month</div>
+                    <ul>
+                        <li>Unlimited scans</li>
+                        <li>Full mix scanning</li>
+                        <li>Set Planner &amp; auto-optimize</li>
+                        <li>PDF &amp; image exports</li>
+                        <li>DJ software exports</li>
+                        <li>Energy graphs &amp; analytics</li>
+                        <li>No watermarks</li>
+                    </ul>
+                    <a href="#waitlist" class="btn btn-primary" style="width: 100%; justify-content: center;">Join Waitlist</a>
+                </div>
+                <div class="price-card">
+                    <div class="plan-name">Pro+</div>
+                    <div class="price">R99<span style="font-size: 1rem; font-weight: 400; color: var(--gray-400);">/mo</span></div>
+                    <div class="price-note">~$9.99/month</div>
+                    <ul>
+                        <li>Everything in Pro</li>
+                        <li>Public DJ profile</li>
+                        <li>Community features</li>
+                        <li>Custom brand templates</li>
+                        <li>API access</li>
+                        <li>Priority support</li>
+                    </ul>
+                    <a href="#waitlist" class="btn btn-secondary" style="width: 100%; justify-content: center;">Join Waitlist</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA / Waitlist -->
+    <section class="cta-section" id="waitlist">
+        <div class="cta-box fade-in">
+            <div class="section-label">Early Access</div>
+            <h2>Be the first to<br>try TrackDNA.</h2>
+            <p style="color: var(--gray-400); max-width: 420px; margin: 0 auto;">
+                Join the waitlist for early access. We're building TrackDNA for the culture — 
+                Amapiano, Afro House, and everything SA.
+            </p>
+            <form class="email-form" onsubmit="handleSubmit(event)">
+                <input type="email" placeholder="Enter your email" required id="email-input">
+                <button type="submit" class="btn btn-primary">Join Waitlist</button>
+            </form>
+            <p id="form-message" style="color: var(--green); font-size: 0.85rem; margin-top: 1rem; display: none;">
+                🎉 You're on the list! We'll reach out when TrackDNA launches.
+            </p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-left">
+                &copy; 2026 TrackDNA. Built in South Africa 🇿🇦
+            </div>
+            <div class="footer-links">
+                <a href="#features">Features</a>
+                <a href="#pricing">Pricing</a>
+                <a href="mailto:hello@trackdna.app">Contact</a>
+            </div>
+        </div>
+        <div class="attribution">
+            BPM &amp; Key data powered by <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a> &middot;
+            Music recognition by <a href="https://audd.io" target="_blank" rel="noopener">AudD</a>
+        </div>
+    </footer>
+
+    <script>
+        // Scroll animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+        // Waitlist form
+        function handleSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('email-input').value;
+            const msg = document.getElementById('form-message');
+            // In production, send to your backend/Supabase
+            console.log('Waitlist signup:', email);
+            msg.style.display = 'block';
+            document.getElementById('email-input').value = '';
+        }
+    </script>
+</body>
+</html>
